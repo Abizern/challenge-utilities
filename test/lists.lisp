@@ -119,3 +119,36 @@
   (is (equal 23 (digits-to-number (list 0 2 3))))
   (signals type-error (digits-to-number (digits "1a2")))
   (signals type-error (digits-to-number (list #\a #\b))))
+
+;; frequencies tests
+
+(test frequencies-of-a-null-list
+  (is (zerop (hash-table-count (frequencies nil)))))
+
+(test frequencies-counts-each-item
+  (let ((counts (frequencies '(a b a c a b))))
+    (is (= 3 (hash-table-count counts)))
+    (is (= 3 (gethash 'a counts)))
+    (is (= 2 (gethash 'b counts)))
+    (is (= 1 (gethash 'c counts)))))
+
+(test frequencies-uses-the-test
+  (let ((strings (list "ab" (copy-seq "ab") "cd")))
+    (is (= 3 (hash-table-count (frequencies strings))))
+    (let ((counts (frequencies strings :test #'equal)))
+      (is (= 2 (hash-table-count counts)))
+      (is (= 2 (gethash "ab" counts))))))
+
+;; frequency-alist tests
+
+(test frequency-alist-of-a-null-list
+  (is (null (frequency-alist nil))))
+
+(test frequency-alist-counts-each-item
+  (is (equal '((1 . 2) (2 . 1) (3 . 3))
+             (sort (frequency-alist '(3 1 3 2 1 3)) #'< :key #'car))))
+
+(test frequency-alist-uses-the-test
+  (is (equal '(("ab" . 2) ("cd" . 1))
+             (sort (frequency-alist (list "ab" (copy-seq "ab") "cd") :test #'equal)
+                   #'string< :key #'car))))

@@ -4,6 +4,8 @@
   (:use :cl)
   (:export #:digits
            #:digits-to-number
+           #:frequencies
+           #:frequency-alist
            #:flip
            #:grid-symmetries
            #:last1
@@ -71,3 +73,18 @@ it. LIST is modified."
   "Return the last element in LST. Unlike the built-in
 LAST function which returns a cons, this just returns the object."
   (car (last lst)))
+
+(defun frequencies (list &key (test #'eql))
+  "Return a hash table mapping each distinct item in LIST to the number of
+times it occurs. TEST is the hash table test, one of EQ, EQL, EQUAL or EQUALP,
+and defaults to EQL."
+  (let ((counts (make-hash-table :test test)))
+    (dolist (item list counts)
+      (incf (gethash item counts 0)))))
+
+(defun frequency-alist (list &key (test #'eql))
+  "Return an alist of (item . count) for each distinct item in LIST, in no
+particular order. TEST is as for FREQUENCIES."
+  (loop for k being the hash-keys of (frequencies list :test test)
+          using (hash-value v)
+        collect (cons k v)))
