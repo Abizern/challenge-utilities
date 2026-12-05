@@ -10,6 +10,7 @@
            #:grid-symmetries
            #:last1
            #:ncycle
+           #:number-to-digits
            #:rotate-right
            #:transpose))
 
@@ -60,6 +61,18 @@ Characters that are not digits are transformed into NIL."
   (reduce (lambda (acc n) (+ (* 10 acc) n))
           lst
           :initial-value 0))
+
+(defun number-to-digits (n)
+  "Return a list of the decimal digits of N, a non-negative integer, most
+significant first. 0 gives (0). Signals a TYPE-ERROR for anything else."
+  (check-type n (integer 0))
+  (let ((digits '()))
+    (loop
+      (multiple-value-bind (quotient digit) (floor n 10)
+        (push digit digits)
+        (setf n quotient))
+      (when (zerop n)
+        (return digits)))))
 
 (defun ncycle (list)
   "Make LIST circular by pointing its last cons back to its first, and return

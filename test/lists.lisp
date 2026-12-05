@@ -120,6 +120,15 @@
   (signals type-error (digits-to-number (digits "1a2")))
   (signals type-error (digits-to-number (list #\a #\b))))
 
+(test number-to-digits
+  (is (equal '(1 2 3) (number-to-digits 123)))
+  (is (equal '(0) (number-to-digits 0)))
+  (is (equal '(1 0 0) (number-to-digits 100)))
+  (is (equal 9876543210 (digits-to-number (number-to-digits 9876543210))))
+  (signals type-error (number-to-digits -12))
+  (signals type-error (number-to-digits 1.5))
+  (signals type-error (number-to-digits "12")))
+
 ;; frequencies tests
 
 (test frequencies-of-a-null-list
