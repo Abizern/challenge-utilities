@@ -129,6 +129,26 @@
   (signals type-error (number-to-digits 1.5))
   (signals type-error (number-to-digits "12")))
 
+;; multi-intersection tests
+
+(test multi-intersection-of-no-lists
+  (is (null (multi-intersection nil))))
+
+(test multi-intersection-of-a-single-list
+  (is (equal '(1 2 3) (multi-intersection '((1 2 3))))))
+
+(test multi-intersection-of-several-lists
+  (is (equal '(2 3)
+             (sort (multi-intersection '((1 2 3 4) (2 3 5) (3 2 6))) #'<))))
+
+(test multi-intersection-with-nothing-in-common
+  (is (null (multi-intersection '((1 2) (3 4) (1 4))))))
+
+(test multi-intersection-uses-the-test
+  (let ((lists (list (list "ab" "cd") (list (copy-seq "ab") "ef"))))
+    (is (null (multi-intersection lists)))
+    (is (equal '("ab") (multi-intersection lists :test #'equal)))))
+
 ;; frequencies tests
 
 (test frequencies-of-a-null-list

@@ -9,6 +9,7 @@
            #:flip
            #:grid-symmetries
            #:last1
+           #:multi-intersection
            #:ncycle
            #:number-to-digits
            #:rotate-right
@@ -86,6 +87,14 @@ it. LIST is modified."
   "Return the last element in LST. Unlike the built-in
 LAST function which returns a cons, this just returns the object."
   (car (last lst)))
+
+(defun multi-intersection (lists &key (test #'eql))
+  "Return a list of the items that appear in every list in LISTS, compared
+with TEST, which defaults to EQL. The order of the result is unspecified. A
+single list is returned as it is. Returns NIL when LISTS is empty."
+  (when lists
+    (reduce (lambda (l1 l2) (intersection l1 l2 :test test))
+            lists)))
 
 (defun frequencies (list &key (test #'eql))
   "Return a hash table mapping each distinct item in LIST to the number of
