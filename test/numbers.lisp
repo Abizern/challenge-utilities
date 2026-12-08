@@ -28,3 +28,15 @@
 
 (test square-of-a-prime-is-composite
   (is-true (composite-p 49)))
+
+;; triangle tests
+
+(test triangle-of-zero-is-zero
+  (is (= 0 (triangle 0))))
+
+(test triangle-of-one-is-one
+  (is (= 1 (triangle 1))))
+
+(test triangle-sums-one-to-n
+  (is (= 10 (triangle 4)))
+  (is (= 5050 (triangle 100))))
