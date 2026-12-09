@@ -16,6 +16,7 @@
   :depends-on ("challenge-utilities/test/suite"
                "challenge-utilities/test/comparison"
                "challenge-utilities/test/count-letters"
+               "challenge-utilities/test/functions"
                "challenge-utilities/test/grid"
                "challenge-utilities/test/lists"
                "challenge-utilities/test/matrix"

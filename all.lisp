@@ -3,6 +3,7 @@
   (:use :cl)
   (:use-reexport :challenge-utilities/comparison)
   (:use-reexport :challenge-utilities/count-letters)
+  (:use-reexport :challenge-utilities/functions)
   (:use-reexport :challenge-utilities/grid)
   (:use-reexport :challenge-utilities/lists)
   (:use-reexport :challenge-utilities/matrix)

@@ -127,3 +127,123 @@
          (copy (copy-grid grid)))
     (setf (aref copy 0 0) 1)
     (is (= 0 (aref grid 0 0)))))
+
+(test grid-neighbourhood-without-diagonals
+  (let ((n (grid-neighbourhood (lines-to-grid '("abc" "def" "ghi"))
+                               1 1)))
+    (is (equal '(#\e #\b #\h #\d #\f)
+               (list (neighbourhood-value n)
+                     (neighbourhood-up n) (neighbourhood-down n)
+                     (neighbourhood-left n) (neighbourhood-right n))))
+    (is (null (neighbourhood-top-left n)))
+    (is (null (neighbourhood-bottom-right n)))
+    (is (null (neighbourhood-diagonals-p n)))))
+
+(test grid-neighbourhood-of-a-single-cell
+  (is (equalp (make-neighbourhood :value 7)
+              (grid-neighbourhood (make-grid 1 1 :initial-element 7)
+                                  0 0 :diagonals nil))))
+
+(test grid-neighbourhood-in-the-middle
+  (is (equalp (make-neighbourhood :value #\e :up #\b :down #\h
+                                  :left #\d :right #\f
+                                  :top-left #\a :top-right #\c
+                                  :bottom-left #\g :bottom-right #\i
+                                  :diagonals-p t)
+              (grid-neighbourhood (lines-to-grid '("abc" "def" "ghi"))
+                                  1 1 :diagonals t))))
+
+(test grid-neighbourhood-are-nil-outside
+  (is (equalp (make-neighbourhood :value #\a :down #\c :right #\b
+                                  :bottom-right #\d :diagonals-p t)
+              (grid-neighbourhood (lines-to-grid '("ab" "cd")) 0 0
+                                  :diagonals t))))
+
+(test grid-neighbourhood-with-a-default
+  (let ((grid (lines-to-grid '("ab" "cd"))))
+    (is (equalp (make-neighbourhood :value #\a :up #\. :down #\c
+                                    :left #\. :right #\b)
+                (grid-neighbourhood grid 0 0 :default #\.)))
+    (is (equalp (make-neighbourhood :value #\a :up #\. :down #\c
+                                    :left #\. :right #\b
+                                    :top-left #\. :top-right #\.
+                                    :bottom-left #\. :bottom-right #\d
+                                    :diagonals-p t)
+                (grid-neighbourhood grid 0 0 :default #\.
+                                    :diagonals t)))))
+
+(test grid-neighbourhood-diagonals-p-tells-apart-missing-diagonals
+  (let ((grid (lines-to-grid '("ab" "cd"))))
+    (is (not (equalp (grid-neighbourhood grid 0 0)
+                     (grid-neighbourhood grid 0 0 :diagonals t))))))
+
+(test neighbourhoods-are-hash-table-keys
+  (let ((grid (lines-to-grid '("#.#" "..." "#.#")))
+        (table (make-hash-table :test #'equalp)))
+    (dolist (cell '((0 . 0) (0 . 2) (2 . 0) (2 . 2)))
+      (incf (gethash (cell-neighbourhood grid cell) table 0)))
+    (is (= 4 (hash-table-count table))))
+  (let ((grid (lines-to-grid '("....")))
+        (table (make-hash-table :test #'equalp)))
+    (setf (gethash (cell-neighbourhood grid '(0 . 1)) table)
+          :inside)
+    (is (eq :inside
+            (gethash (cell-neighbourhood grid '(0 . 2)) table)))))
+
+(test cell-neighbourhood-takes-a-cons
+  (let ((grid (lines-to-grid '("abc" "def" "ghi"))))
+    (is (equalp (grid-neighbourhood grid 2 1 :diagonals t :default 0)
+                (cell-neighbourhood grid '(2 . 1)
+                                    :diagonals t :default 0)))))
+
+(test grid=-of-equal-grids
+  (is (grid= (lines-to-grid '("ab" "cd")) (lines-to-grid '("ab" "cd")))))
+
+(test grid=-of-a-different-cell
+  (is (not (grid= (lines-to-grid '("ab" "cd")) (lines-to-grid '("ab" "cD"))))))
+
+(test grid=-of-different-sizes
+  (is (not (grid= (make-grid 2 3 :initial-element 0)
+                  (make-grid 3 2 :initial-element 0)))))
+
+(test grid=-uses-the-test
+  (is (not (grid= (make-grid 1 1 :initial-element "a")
+                  (make-grid 1 1 :initial-element (copy-seq "a")))))
+  (is (grid= (make-grid 1 1 :initial-element "a")
+             (make-grid 1 1 :initial-element (copy-seq "a"))
+             :test #'string=)))
+
+(test map-neighbourhoods-calls-the-function-with-each-neighbourhood
+  (let ((grid (lines-to-grid '("ab" "cd"))))
+    (is (equalp #2A((#\a #\b) (#\c #\d))
+                (map-neighbourhoods #'neighbourhood-value grid)))
+    (is (equalp #2A((#\. #\.) (#\a #\b))
+                (map-neighbourhoods #'neighbourhood-up grid :default #\.)))
+    (is (equalp #2A((#\d nil) (nil nil))
+                (map-neighbourhoods #'neighbourhood-bottom-right grid
+                                    :diagonals t)))))
+
+(test map-neighbourhoods-leaves-the-grid-unchanged
+  (let* ((grid (lines-to-grid '("#.." "..." "...")))
+         (copy (copy-grid grid))
+         ;; A cell becomes # if it or the cell to its left is #.
+         (next (map-neighbourhoods
+                (lambda (n)
+                  (if (or (eql #\# (neighbourhood-value n))
+                          (eql #\# (neighbourhood-left n)))
+                      #\# #\.))
+                grid)))
+    (is (grid= copy grid))
+    (is (grid= (lines-to-grid '("##." "..." "...")) next))))
+
+(test map-neighbourhoods-until-it-stops-changing
+  (let ((grid (lines-to-grid '("#.." "..." "..#"))))
+    (loop for next = (map-neighbourhoods
+                      (lambda (n)
+                        (if (or (eql #\# (neighbourhood-value n))
+                                (eql #\# (neighbourhood-left n)))
+                            #\# #\.))
+                      grid)
+          until (grid= grid next)
+          do (setf grid next))
+    (is (grid= (lines-to-grid '("###" "..." "..#")) grid))))

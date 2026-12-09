@@ -10,6 +10,23 @@
            #:copy-grid
            #:neighbours
            #:cell-neighbours
+           #:grid-neighbourhood
+           #:cell-neighbourhood
+           #:neighbourhood
+           #:make-neighbourhood
+           #:neighbourhood-p
+           #:neighbourhood-value
+           #:neighbourhood-up
+           #:neighbourhood-down
+           #:neighbourhood-left
+           #:neighbourhood-right
+           #:neighbourhood-top-left
+           #:neighbourhood-top-right
+           #:neighbourhood-bottom-left
+           #:neighbourhood-bottom-right
+           #:neighbourhood-diagonals-p
+           #:map-neighbourhoods
+           #:grid=
            #:cell-value
            #:cells-matching
            #:print-grid))
@@ -88,6 +105,66 @@ well if DIAGONALS is true."
   "Return the neighbours of CELL, a (ROW . COL) cons such as CELLS-MATCHING
 returns, in the same way as NEIGHBOURS."
   (neighbours grid (car cell) (cdr cell) :diagonals diagonals))
+
+(defstruct neighbourhood
+  "The value of a cell and the values of the cells next to it, as
+GRID-NEIGHBOURHOOD returns it. A neighbour outside the grid is NIL,
+or the default asked for. DIAGONALS-P is true if the diagonal neighbours were
+looked at, so NIL diagonals with DIAGONALS-P false only mean they weren't.
+Neighbourhoods with the same slots are EQUALP, so they can be keys of an
+EQUALP hash table."
+  value
+  up down left right
+  top-left top-right bottom-left bottom-right
+  diagonals-p)
+
+(defun grid-neighbourhood (grid row col &key diagonals default)
+  "Return a NEIGHBOURHOOD of the value in GRID of the cell at ROW and COL and
+the values of the cells up, down, left and right of it, and of the diagonal
+cells as well if DIAGONALS is true. A neighbour outside GRID is DEFAULT, NIL
+unless given, which tells it apart from a cell holding NIL."
+  (flet ((at (dr dc)
+           (let ((r (+ row dr))
+                 (c (+ col dc)))
+             (if (array-in-bounds-p grid r c)
+                 (aref grid r c)
+                 default))))
+    (make-neighbourhood :value (aref grid row col)
+                        :up (at -1 0) :down (at 1 0)
+                        :left (at 0 -1) :right (at 0 1)
+                        :top-left (and diagonals (at -1 -1))
+                        :top-right (and diagonals (at -1 1))
+                        :bottom-left (and diagonals (at 1 -1))
+                        :bottom-right (and diagonals (at 1 1))
+                        :diagonals-p (and diagonals t))))
+
+(defun cell-neighbourhood (grid cell &key diagonals default)
+  "Return the values of CELL, a (ROW . COL) cons such as CELLS-MATCHING
+returns, and its neighbours, in the same way as GRID-NEIGHBOURHOOD."
+  (grid-neighbourhood grid (car cell) (cdr cell)
+                      :diagonals diagonals :default default))
+
+(defun map-neighbourhoods (function grid &key diagonals default)
+  "Return a new grid the same size as GRID, with each cell the result of calling
+FUNCTION with the NEIGHBOURHOOD of values of that cell in GRID, as
+GRID-NEIGHBOURHOOD returns it with DIAGONALS and DEFAULT. Every cell
+sees GRID as it was, so GRID isn't changed."
+  (make-grid (grid-rows grid) (grid-cols grid)
+             :initial-function
+             (lambda (row col)
+               (funcall function
+                        (grid-neighbourhood grid row col
+                                            :diagonals diagonals
+                                            :default default)))))
+
+(defun grid= (grid1 grid2 &key (test #'eql))
+  "Return true if GRID1 and GRID2 are the same size and the values in each pair
+of cells in the same place satisfy TEST."
+  (and (equal (array-dimensions grid1) (array-dimensions grid2))
+       (loop for i below (array-total-size grid1)
+             always (funcall test
+                             (row-major-aref grid1 i)
+                             (row-major-aref grid2 i)))))
 
 (defun cell-value (grid cell)
   "Return the value in GRID at CELL, a (ROW . COL) cons. SETF of it writes the
